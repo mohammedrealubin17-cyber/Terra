@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Heaven</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; background: #000; color: #fff; font-family: "Trebuchet MS", "Segoe UI", sans-serif; }
+  body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  [hidden] { display: none !important; }
+  #hud .meter, #packs, #zap { display: none !important; }
+  #wishBtn { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 8; font: bold 1.2rem inherit; color: #5a3d00; background: #ffe28a; border: 2px solid #fff; border-radius: 999px; padding: 12px 26px; box-shadow: 0 0 22px #ffd36a; }
+  #wishPanel { position: fixed; inset: 0; z-index: 9; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 5px; padding: 10px; background: rgba(255,248,214,.93); color: #5a3d00; text-align: center; overflow-y: auto; }
+  #wishPanel h2 { font-size: 1.3rem; }
+  #wishPanel button { font: bold 1rem inherit; color: #5a3d00; background: #fff; border: 2px solid #e0b43c; border-radius: 14px; padding: 6px 16px; min-width: 250px; }
+  #wishPanel button.on { background: #ffe28a; }
+  #wishPanel input { font: 1rem inherit; padding: 8px 12px; border-radius: 12px; border: 2px solid #e0b43c; width: 250px; }
+  #veil { position: fixed; inset: 0; z-index: 20; background: #fff; opacity: 0; pointer-events: none; transition: opacity 1.2s; }
+  .screen { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; text-align: center; background: rgba(0,0,0,.55); overflow-y: auto; }
+  h1 { font-size: clamp(2.2rem, 10vmin, 5rem); letter-spacing: .12em; text-shadow: 0 0 22px #ffd36a; }
+  .screen p { max-width: 420px; line-height: 1.5; }
+  a.big { text-decoration: none; display: inline-block; }
+  #back { position: fixed; top: 10px; left: 10px; padding: 7px 18px; font-size: .95rem; z-index: 6; }
+  .big { cursor: pointer; font: bold 1.2rem inherit; color: #fff; background: #1668d8; border: 2px solid #7fd4ff; border-radius: 999px; padding: 12px 36px; }
+  #hud { position: fixed; top: 10px; left: 10px; right: 10px; pointer-events: none; font-weight: bold; line-height: 1.7; text-shadow: 0 1px 4px #000; }
+  .meter { display: flex; align-items: center; gap: 8px; font-size: .85rem; }
+  .meter span { width: 66px; }
+  .bar { width: 150px; height: 13px; border: 2px solid #fff; background: #222; }
+  .bar div { height: 100%; }
+  #oxygen { background: #6fe0c8; } #fuel { background: #ff9d2e; }
+  #message { color: #ffe14d; }
+  #controls { position: fixed; left: 8px; right: 8px; bottom: 12px; display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; }
+  #controls button { pointer-events: auto; touch-action: none; color: #fff; background: rgba(0,0,0,.5); border: 2px solid #fff; border-radius: 12px; font: bold 1rem sans-serif; }
+  #pad { display: grid; grid-template-columns: repeat(3, 54px); grid-auto-rows: 54px; gap: 4px; }
+  #jump { width: 104px; height: 80px; }
+  #title { position: fixed; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: flex-end; padding-right: 5vw; background: radial-gradient(ellipse at 75% 55%, #fff4c8, #8fb8ff 55%, #3c5fa8); }
+  #stars { z-index: 0; }
+  #side { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3vmin; text-align: center; }
+  #side h1 { white-space: nowrap; font-size: min(9vmin, 5vmax, 5.5rem); }
+  #bigMoon { position: static; width: min(62vw, 54vh); height: min(62vw, 54vh); border-radius: 50%; box-shadow: 0 0 70px 10px rgba(255,150,70,.3); }
+  #how { max-width: 320px; font-size: .9rem; color: #f0d2b0; }
+  #loading { position: fixed; inset: 0; z-index: 6; background: #fff; color: #111; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3vh; padding: 16px; text-align: center; overflow-y: auto; }
+  #card { max-width: 560px; min-height: 40vh; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 10px; }
+  #cardType { font-weight: bold; letter-spacing: .15em; color: #1668d8; }
+  #cardIcon { font-size: clamp(2rem, 10vmin, 4rem); }
+  #cardText { white-space: pre-line; font-size: clamp(1.1rem, 4.5vmin, 1.7rem); line-height: 1.4; }
+  #loadingText { font-size: 1.4rem; font-weight: bold; letter-spacing: .15em; padding-left: 2em; }
+  #dots { display: inline-block; width: 2em; text-align: left; }
+  .track { width: min(320px, 80vw); height: 10px; flex: none; background: #dde; border-radius: 9px; overflow: hidden; }
+  #progress { height: 100%; width: 0; background: #1668d8; }
+  #loading button { flex: none; }
+  @media (max-height: 460px) { #card { min-height: 0; gap: 2px; } #loading { gap: 8px; } #loading .big { padding: 6px 28px; } }
+  #radar { left: auto; top: 10px; right: 10px; bottom: auto; width: 110px; height: 110px; z-index: 1; pointer-events: none; }
+  #sound { position: fixed; top: 126px; right: 10px; z-index: 2; width: 42px; height: 42px; font-size: 20px; background: rgba(0,0,0,.5); border: 2px solid #fff; border-radius: 10px; color: #fff; }
+  #hud { right: 130px; }
+  #home { position: fixed; top: 176px; right: 10px; z-index: 2; width: 42px; height: 42px; font-size: 20px; line-height: 38px; text-align: center; text-decoration: none; background: rgba(0,0,0,.5); border: 2px solid #fff; border-radius: 10px; color: #fff; }
+  #flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 1; }
+  .meter span { width: 66px; } .bar { width: min(150px, 34vw); }
+  #hud { line-height: 1.45; }
+  .meter span { width: 66px; font-size: .75rem; }
+  .bar { height: 12px; }
+  #health { background: #ff4d5e; } #food { background: #8ddb45; } #water { background: #3f8cff; }
+  #actions { display: flex; flex-direction: column; gap: 5px; }
+  #packs { display: flex; gap: 4px; }
+  #controls #packs button { width: 50px; height: 44px; font-size: .85rem; }
+  #zap { width: 104px; height: 50px; }
+  #jump { height: 68px; }
+  #ouch { position: fixed; inset: 0; background: #c01030; opacity: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="veil"></div>
+<button type="button" id="wishBtn" hidden>🌟 Make a wish</button>
+<div id="wishPanel" hidden>
+  <h2>🌟 The Wishing Well</h2>
+  <p>Pick a wish. It comes true when you return to life.</p>
+  <div id="wishList" style="display:flex;flex-direction:column;gap:7px"></div>
+  <input id="wishText" maxlength="60" placeholder="…or whisper your own wish">
+  <button type="button" id="wishSay">Whisper it to the stars</button>
+  <button type="button" id="wishClose">Close</button>
+</div>
+
+<div id="title">
+  <canvas id="stars"></canvas>
+  <div id="side">
+    <h1>HEAVEN</h1>
+    <canvas id="bigMoon" aria-label="Spinning Jupiter"></canvas>
+    <button type="button" class="big" id="play">Start</button>
+    <p id="how">A calm world of clouds. Nothing can hurt you here. Float with the jetpack and walk into the golden Gate of Life to return.</p>
+    <a class="big" id="back" href="terra-game.html">🌍 Back to life</a>
+  </div>
+</div>
+
+<div id="loading" hidden>
+  <div id="card" aria-live="polite"><div id="cardType"></div><div id="cardIcon"></div><div id="cardText"></div></div>
+  <div id="loadingText">LOADING<span id="dots"></span></div>
+  <div class="track"><div id="progress"></div></div>
+  <button type="button" class="big" id="skip">Skip</button>
+</div>
+
+<div id="game" hidden>
+  <canvas id="radar" width="240" height="240" aria-label="Radar"></canvas>
+  <button type="button" id="sound">🔊</button>
+  <a id="home" href="terra-game.html" title="Back to life">🌍</a>
+  <div id="flash"></div>
+  <div id="ouch"></div>
+  <div id="hud">
+    <div class="meter"><span>HEALTH</span><div class="bar"><div id="health"></div></div></div>
+    <div class="meter"><span>FOOD</span><div class="bar"><div id="food"></div></div></div>
+    <div class="meter"><span>WATER</span><div class="bar"><div id="water"></div></div></div>
+    <div class="meter"><span>AIR</span><div class="bar"><div id="oxygen"></div></div></div>
+    <div class="meter"><span>JETPACK</span><div class="bar"><div id="fuel"></div></div></div>
+    <div id="guide" style="white-space:pre-line"></div>
+    <div id="message" role="status"></div>
+  </div>
+  <div id="controls">
+    <div id="pad">
+      <button type="button" data-key="forward" style="grid-area:1/2" aria-label="Forward">▲</button>
+      <button type="button" data-key="left" style="grid-area:2/1" aria-label="Left">◀</button>
+      <button type="button" data-key="back" style="grid-area:2/2" aria-label="Back">▼</button>
+      <button type="button" data-key="right" style="grid-area:2/3" aria-label="Right">▶</button>
+    </div>
+    <div id="actions">
+      <div id="packs"><button type="button" id="eat">🍎 2</button><button type="button" id="drink">💧 2</button></div>
+      <button type="button" id="zap">⚡ ZAP</button>
+      <button type="button" id="jump" data-key="jump">JUMP<br>JETPACK</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const GRAVITY = 6;               // heaven is floaty
+const EYE = 1.7, EDGE = 340, HALF = 400, STEP = 2.2, NEEDED = 8;
+const WELL = { x: 7, z: 26 };
+const SUN = norm([.6, .42, .3]);
+const HORIZON = [.98, .95, .86];
+function norm(v) { const l = Math.hypot(...v); return v.map(a => a / l); }
+
+// ---------- the land ----------
+function rand(a, b) {
+  let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263);
+  h = Math.imul(h ^ (h >>> 13), 1103515245);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function noise(x, z) {
+  const i = Math.floor(x), j = Math.floor(z);
+  let u = x - i, v = z - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
+  return (rand(i, j) * (1 - u) + rand(i + 1, j) * u) * (1 - v) + (rand(i, j + 1) * (1 - u) + rand(i + 1, j + 1) * u) * v;
+}
+const SWIRL = (x, z) => noise(x / 90 + 5, z / 90 + 2);
+function height(x, z) {
+  let h = noise(x / 70, z / 70) * 5.5 + Math.sin(x / 23 + SWIRL(x, z) * 7) * 1.1 + noise(x / 17, z / 17) * 1.4 + noise(x / 5, z / 5) * .3;
+  const far = Math.max(0, Math.hypot(x, z) - EDGE - 4);      // storm walls around the edge
+  return h + Math.min(34, far * .75) * (.6 + noise(x / 28, z / 28) * .7);
+}
+const flat = height(0, 0);
+function groundAt(x, z) { // flatten the ground under the lander
+  const k = Math.max(0, Math.min(1, (Math.hypot(x, z) - 7) / 7));
+  return flat + (height(x, z) - flat) * k;
+}
+// exact height of the drawn triangles, so feet and rocks sit on the surface
+const N = Math.round(HALF * 2 / STEP);
+const grid = new Float32Array((N + 1) * (N + 1));
+for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) grid[j * (N + 1) + i] = groundAt(i * STEP - HALF, j * STEP - HALF);
+const H = (i, j) => grid[Math.max(0, Math.min(N, j)) * (N + 1) + Math.max(0, Math.min(N, i))];
+function floorAt(x, z) {
+  const gx = (x + HALF) / STEP, gz = (z + HALF) / STEP, i = Math.floor(gx), j = Math.floor(gz), u = gx - i, v = gz - j;
+  return u + v <= 1 ? H(i, j) + (H(i + 1, j) - H(i, j)) * u + (H(i, j + 1) - H(i, j)) * v
+    : H(i + 1, j + 1) + (H(i, j + 1) - H(i + 1, j + 1)) * (1 - u) + (H(i + 1, j) - H(i + 1, j + 1)) * (1 - v);
+}
+
+// ---------- graphics ----------
+const canvas = $('view');
+const gl = canvas.getContext('webgl');
+if (!gl) { $('how').textContent = 'Sorry, this browser does not support WebGL.'; $('play').hidden = true; }
+function program(vs, fs) {
+  const p = gl.createProgram();
+  for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
+    gl.attachShader(p, s);
+  }
+  gl.bindAttribLocation(p, 0, 'pos'); gl.bindAttribLocation(p, 1, 'normal'); gl.bindAttribLocation(p, 2, 'colour');
+  gl.linkProgram(p);
+  return p;
+}
+// every point: position, direction it faces, colour, sunlight (1 = lit, 0 = in shadow, -1 = glowing)
+const main = program(`
+  attribute vec3 pos, normal; attribute vec4 colour; uniform mat4 view;
+  varying vec3 n, w; varying vec4 c;
+  void main() { n = normal; w = pos; c = colour; gl_Position = view * vec4(pos, 1.0); }`, `
+  #ifdef GL_FRAGMENT_PRECISION_HIGH
+  precision highp float;
+  #else
+  precision mediump float;
+  #endif
+  varying vec3 n, w; varying vec4 c; uniform vec3 sun, eye, fogColour; uniform float grain, fogAmount;
+  float hash(vec2 p) { return fract(sin(dot(mod(p, 289.0), vec2(12.9, 78.2))) * 437.5); }
+  float soft(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1,0)), f.x), mix(hash(i + vec2(0,1)), hash(i + vec2(1,1)), f.x), f.y); }
+  // small craters: gives the slope of the ground (x, y) and how much brighter it is (z)
+  vec3 pits(vec2 p, float size, float chance) {
+    vec2 q = p / size, cell = floor(q);
+    if (hash(cell + 7.0) > chance) return vec3(0.0);
+    float r = 0.14 + 0.2 * hash(cell + 3.0);
+    vec2 away = q - cell - 0.5 - (vec2(hash(cell + 11.0), hash(cell + 23.0)) - 0.5) * (0.9 - 2.0 * r);
+    float d = length(away) / r;
+    if (d > 1.45) return vec3(0.0);
+    float rim = exp(-(d - 1.0) * (d - 1.0) / 0.05);
+    float slope = (d < 1.0 ? 0.9 * d : 0.0) - 0.35 * rim * (d - 1.0) / 0.25;
+    return vec3(away / max(length(away), 0.001) * slope, rim * 0.1 - (d < 0.8 ? 0.05 : 0.0));
+  }
+  void main() {
+    float fog = 1.0 - exp(-length(w - eye) * 0.0062 * fogAmount);
+    if (c.a < 0.0) { gl_FragColor = vec4(mix(c.rgb, fogColour, fog * 0.6), 1.0); return; }
+    float dust = 1.0 + grain * (soft(w.xz * 7.0) * 0.22 + soft(w.xz * 1.7) * 0.2 - 0.21);
+    vec3 face = normalize(n);
+    if (grain > 1.5) {
+      vec3 big = pits(w.xz, 6.5, 0.55), mid = pits(w.xz + 31.7, 2.3, 0.5), tiny = pits(w.xz + 87.3, 0.75, 0.42);
+      vec3 all = big + mid * 0.85 + tiny * 0.6;
+      face = normalize(face + vec3(all.x, 0.0, all.y) * 0.75);
+      dust += all.z + smoothstep(0.7, 0.9, soft(w.xz * 8.0)) * 0.2 - smoothstep(0.72, 0.92, soft(w.xz * 11.0 + 5.0)) * 0.18;
+    }
+    float lit = max(dot(face, sun), 0.0) * c.a;
+    float glow = 0.34 + 0.1 * max(face.y, 0.0);   // thick glowing clouds light everything softly
+    gl_FragColor = vec4(mix(c.rgb * dust * (glow + lit * 0.95), fogColour, fog), 1.0);
+  }`);
+const viewLoc = gl.getUniformLocation(main, 'view'), grainLoc = gl.getUniformLocation(main, 'grain'), eyeLoc = gl.getUniformLocation(main, 'eye'), fogLoc = gl.getUniformLocation(main, 'fogAmount');
+function upload(data, usage) {
+  const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), usage || gl.STATIC_DRAW);
+  return { b, count: data.length / 10 };
+}
+function draw(m) {
+  gl.bindBuffer(gl.ARRAY_BUFFER, m.b);
+  [[0, 3, 0], [1, 3, 12], [2, 4, 24]].forEach(([a, size, off]) => { gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, size, gl.FLOAT, false, 40, off); });
+  gl.drawArrays(gl.TRIANGLES, 0, m.count);
+}
+// shapes
+function tri(out, a, b, c, colour, light = 1) {
+  const u = b.map((v, i) => v - a[i]), v = c.map((q, i) => q - a[i]);
+  const n = norm([u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]]);
+  for (const p of [a, b, c]) out.push(...p, ...n, ...colour, light);
+}
+// a rounded or lumpy ball
+function ball(out, centre, r, colour, rough = 0, light = 1, seed = 0, around = 12, up = 8) {
+  const point = (i, j) => {
+    const a = (i % around) / around * 6.2832, b = j / up * Math.PI - Math.PI / 2;
+    const k = 1 + (j > 0 && j < up ? (rand(seed * 31 + (i % around), j) - .5) * rough : 0);
+    const d = [Math.cos(b) * Math.cos(a), Math.sin(b), Math.cos(b) * Math.sin(a)];
+    return [centre.map((v, n) => v + d[n] * r[n] * k), norm(d.map((v, n) => v / r[n]))];
+  };
+  for (let j = 0; j < up; j++) for (let i = 0; i < around; i++) {
+    const q = [[i,j],[i,j+1],[i+1,j+1],[i,j],[i+1,j+1],[i+1,j]].map(([a, b]) => point(a, b));
+    if (rough) { tri(out, q[0][0], q[1][0], q[2][0], colour, light); tri(out, q[3][0], q[4][0], q[5][0], colour, light); }
+    else for (const [p, n] of q) out.push(...p, ...n, ...colour, light);
+  }
+}
+function tube(out, from, to, r1, r2, colour, sides = 10) {
+  const a = norm(to.map((v, i) => v - from[i]));
+  const cross = (p, q) => [p[1]*q[2]-p[2]*q[1], p[2]*q[0]-p[0]*q[2], p[0]*q[1]-p[1]*q[0]];
+  const s = norm(cross(a, Math.abs(a[1]) < .9 ? [0,1,0] : [1,0,0])), t = cross(a, s);
+  const ring = (c, r, i) => c.map((v, n) => v + (s[n] * Math.cos(i / sides * 6.2832) + t[n] * Math.sin(i / sides * 6.2832)) * r);
+  for (let i = 0; i < sides; i++) {
+    const p = ring(from, r1, i), q = ring(from, r1, i + 1), u = ring(to, r2, i), v = ring(to, r2, i + 1);
+    tri(out, p, q, v, colour); tri(out, p, v, u, colour); tri(out, from, q, p, colour); tri(out, to, u, v, colour);
+  }
+}
+
+// ground with real shadows: walk toward the sun and see if a hill is in the way
+function sunlit(x, y, z) {
+  for (let d = 1.5; d < 60; d *= 1.18) {
+    const px = x + SUN[0] * d, pz = z + SUN[2] * d;
+    const over = H(Math.round((px + HALF) / STEP), Math.round((pz + HALF) / STEP)) - (y + SUN[1] * d);
+    if (over > .25) return 0;
+  }
+  return 1;
+}
+let ground, scenery, sky, rocks = [];
+function buildWorld() {
+  const verts = [];
+  for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
+    const x = i * STEP - HALF, z = j * STEP - HALF, y = H(i, j);
+    const n = norm([H(i - 1, j) - H(i + 1, j), STEP * 2, H(i, j - 1) - H(i, j + 1)]);
+    const band = Math.sin(z / 34 + SWIRL(x, z) * 5 + noise(x / 22, z / 90) * 1.5) * .5 + .5; // cloud bands drifting across the ice
+    const mix = (a, b, t) => a + (b - a) * t, grain = (rand(i, j + 999) - .5) * .05, streak = noise(x / 40 + 9, z / 6) * .12;
+    const edgeDark = Math.min(1, Math.max(0, (Math.hypot(x, z) - EDGE) / 60)) * .5;
+    const col = [mix(1, .88, band) - streak, mix(.98, .9, band) - streak, mix(.96, 1, band) - streak * .5].map(v => Math.max(0, (v + grain) * (1 - edgeDark)));
+    verts.push([x, y, z, ...n, ...col, sunlit(x, y, z)]);
+  }
+  const out = [], at = (i, j) => verts[j * (N + 1) + i];
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++)
+    for (const [a, b] of [[0,0],[0,1],[1,0],[1,0],[0,1],[1,1]]) out.push(...at(i + a, j + b));
+  ground = upload(out);
+
+  const s = [];
+  // loose boulders
+  for (let n = 0; n < 1300; n++) {
+    const x = (rand(n, 11) - .5) * EDGE * 2, z = (rand(n, 12) - .5) * EDGE * 2;
+    if (Math.hypot(x, z) < 11) continue;
+    const r = .15 + rand(n, 13) ** 4 * 1.6, g = .32 + rand(n, 14) * .13, y = floorAt(x, z) + r * .2;
+    ball(s, [x, y, z], [r, r * .65, r * .9], [g * 2.9, g * 2.9, g * 3], .55, sunlit(x, y + r, z), n, 8, 5);
+    if (r > .7) rocks.push({ x, z, r: r * .85, top: y + r * .55 });
+  }
+  // the Gate of Life: two pillars, a golden arch and a glowing light between
+  const y = flat, gold = [1, .84, .35], white = [.98, .98, 1];
+  for (const sx of [-2.4, 2.4]) { tube(s, [sx, y, 0], [sx, y + 7, 0], .5, .4, white, 12); ball(s, [sx, y + 7.2, 0], [.7, .7, .7], gold, .3); }
+  tube(s, [-2.4, y + 7.4, 0], [2.4, y + 7.4, 0], .35, .35, gold, 10);
+  for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2; ball(s, [Math.cos(a) * 1.5, y + 9.6 + Math.sin(a) * 1.5, 0], [.28, .28, .28], gold, .2); }
+  const lst = s.length; ball(s, [0, y + 3.6, 0], [1.6, 3.4, .25], [1, 1, .85], 0, -1, 3, 14, 10); glowing(s, lst);
+  // the wishing well
+  { const wy = floorAt(WELL.x, WELL.z), stone = [.9, .9, .95];
+    tube(s, [WELL.x, wy, WELL.z], [WELL.x, wy + 1.1, WELL.z], 2.3, 2.1, stone, 20);
+    const wl = s.length; ball(s, [WELL.x, wy + 1.15, WELL.z], [1.9, .1, 1.9], [.55, .85, 1], 0, -1, 4, 18, 6); glowing(s, wl);
+    for (const [dx, dz] of [[-2, 0], [2, 0]]) tube(s, [WELL.x + dx, wy, WELL.z + dz], [WELL.x + dx, wy + 4, WELL.z + dz], .22, .18, gold, 8);
+    tube(s, [WELL.x - 2, wy + 4, WELL.z], [WELL.x + 2, wy + 4, WELL.z], .16, .16, gold, 8);
+    const sl = s.length; ball(s, [WELL.x, wy + 3.1, WELL.z], [.5, .5, .5], [1, .95, .5], 0, -1, 5, 10, 8); glowing(s, sl); }
+  // cloud towers with golden rings
+  for (let n = 0; n < 16; n++) {
+    const x = (rand(n, 71) - .5) * EDGE * 1.7, z = (rand(n, 72) - .5) * EDGE * 1.7;
+    if (Math.hypot(x, z) < 30) continue;
+    const gy = floorAt(x, z), h = 8 + rand(n, 73) * 14;
+    tube(s, [x, gy, z], [x, gy + h, z], 1.8, 1.1, white, 10);
+    tube(s, [x, gy + h - .3, z], [x, gy + h, z], 2.3, 2.3, gold, 14);
+  }
+  scenery = upload(s);
+
+  // sky: bands of amber cloud, a small bright Sun and two of Jupiter's moons
+  const k = [], ROWS = 18, COLS = 48;
+  const dome = (i, j) => {
+    const a = (i % COLS) / COLS * 6.2832, e = j / ROWS * 1.5708 - .08; // from just under the horizon up to the zenith
+    const up = Math.max(0, e) / 1.5708, streaks = Math.sin(e * 34 + noise(a * 2.2, 3) * 5) * .05 + (noise(a * 3 + 4, e * 9) - .5) * .12;
+    const mixc = (p, q, t) => p.map((v, n) => v + (q[n] - v) * Math.min(1, Math.max(0, t)));
+    const colour = mixc(mixc(HORIZON, [.72, .85, 1], up * 2.2), [.42, .62, .95], (up - .35) * 1.7).map(v => Math.max(0, v + streaks));
+    return [Math.cos(e) * Math.cos(a) * 420, Math.sin(e) * 420, Math.cos(e) * Math.sin(a) * 420, 0, 1, 0, ...colour, -1];
+  };
+  for (let j = 0; j < ROWS; j++) for (let i = 0; i < COLS; i++)
+    for (const [a, b] of [[0,0],[0,1],[1,1],[0,0],[1,1],[1,0]]) k.push(...dome(i + a, j + b));
+  const sunStart = k.length; ball(k, SUN.map(v => v * 395), [4.2, 4.2, 4.2], [1, .95, .82], 0, -1, 1, 20, 14); glowing(k, sunStart);
+  const moonAt = (dir, r, col) => { const st = k.length; ball(k, norm(dir).map(v => v * 380), [r, r, r], col, 0, -1, 2, 18, 12); glowing(k, st); };
+  sky = upload(k);
+}
+
+// ---------- faraway places ----------
+let keyItems, places = [], solids = [], placesMesh = null, prints = [], dust = [], stride = 0, zapWait = 0, beam = null, hurtTime = -9;
+const glowing = (out, from) => { for (let i = from + 9; i < out.length; i += 10) out[i] = -1; };
+
+// ----- the key creatures: an original flat 2.5D design that turns to face you -----
+function drawCreature(out, k, time) {
+  const off = k.down > 0, y = floorAt(k.x, k.z) - (off ? .75 : 0), f = Math.atan2(hero.x - k.x, hero.z - k.z);
+  // side = left/right on the picture, up = height, depth = which layer is in front
+  const at = (side, up, depth) => [k.x + Math.cos(f) * side + Math.sin(f) * depth, y + up, k.z - Math.sin(f) * side + Math.cos(f) * depth];
+  const quad = (p, colour, depth) => { const q = p.map(v => at(v[0], v[1], depth)); tri(out, q[0], q[1], q[2], colour, -1); tri(out, q[0], q[2], q[3], colour, -1); };
+  const line = ([a, b, wa, colour, wb = wa], grow, depth) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+    const p = (v, w, end, side) => [v[0] + ux * (w + grow) * .45 * end - uy * (w + grow) * .5 * side, v[1] + uy * (w + grow) * .45 * end + ux * (w + grow) * .5 * side];
+    quad([p(a, wa, -1, 1), p(b, wb, 1, 1), p(b, wb, 1, -1), p(a, wa, -1, -1)], colour, depth);
+  };
+  const tint = c => k.flash > 0 ? [1, 1, 1] : off ? c.map(v => v * .4) : c;
+  const metal = tint([.72, .13, .12]), rock = tint([.2, .08, .1]), shine = tint([1, .55, .45]);
+  const step = k.moving ? time * 9 : 0, snap = k.awake ? .2 + Math.sin(time * 10) * .16 : .12, reach = k.strike > 0 ? .35 : 0;
+  const shapes = [];
+  [[-1, 1.15, 0], [1, 1.15, Math.PI], [-1, .85, Math.PI], [1, .85, 0]].forEach(([side, hip, phase], i) => {
+    const lift = Math.max(0, Math.sin(step + phase)) * .28, spread = i < 2 ? 1.5 : 1;
+    const knee = [side * .85 * spread, hip + .45 + lift];
+    shapes.push([[0, hip], knee, .2, rock, .15], [knee, [side * 1.2 * spread, (off ? .8 : .03) + lift], .15, rock, .03]);
+  });
+  shapes.push([[0, .55], [0, 2.4], .24, metal], [[0, .65], [.7, .65], .16, metal], [[0, 1.05], [.5, 1.05], .16, metal]);
+  for (const side of [-1, 1]) {
+    const wrist = [side * (1.05 - reach), 2.3 + reach];
+    shapes.push([[side * .1, 2.05], wrist, .15, metal, .13]);
+    for (const claw of [-1, 1]) shapes.push([wrist, [side * (1.15 - reach) + claw * (snap + .12), 2.95 + reach], .17, rock, .02]);
+  }
+  for (const side of [-1, 1]) for (let t = 0; t < 3; t++) { // wriggling tentacles with sharp tips
+    let prev = [side * .25, 2.35 - t * .32];
+    for (let q = 1; q <= 5; q++) {
+      const p = [side * (.3 + q * .3 + t * .12), 2.35 - t * .4 - q * (.05 + t * .05) + Math.sin(time * (k.awake ? 7 : 2.5) + q * 1.1 + t * 2) * (k.awake ? .22 : .1)];
+      shapes.push([prev, p, .15 - q * .02, metal, .13 - q * .02]); prev = p;
+    }
+  }
+  for (let i = 0; i < 18; i++) {
+    const a = i / 18 * 6.2832, b = (i + 1) / 18 * 6.2832;
+    shapes.push([[Math.cos(a) * .55, 3 + Math.sin(a) * .55], [Math.cos(b) * .55, 3 + Math.sin(b) * .55], .2, metal]);
+  }
+  shapes.forEach((p, i) => line(p, .09, i * .0004 - .08));     // dark outline
+  shapes.forEach((p, i) => line(p, 0, i * .0004));
+  line([[-.06, .65], [-.06, 2.3], .05, shine], 0, .03);
+  if (!off) { // glowing eye
+    const e = k.awake ? .27 + Math.sin(time * 8) * .05 : .17, eye = k.awake ? [1, .85, .15] : [.95, .35, .2];
+    quad([[-e, 3], [0, 3 - e * 1.4], [e, 3], [0, 3 + e * 1.4]], eye, .04);
+    quad([[-.04, 3], [0, 3 - e], [.04, 3], [0, 3 + e]], [.1, 0, .15], .05);
+  }
+}
+function newKeys() { // new random spots every game, always very far from the lander
+  const turn = Math.random() * 6.2832;
+  return [0, 1, 2, 3].map(i => {
+    const a = turn + i * 1.571 + (Math.random() - .5) * .7, d = 255 + Math.random() * 60;
+    const x = Math.cos(a) * d, z = Math.sin(a) * d;
+    return { x, z, homeX: x, homeZ: z, hp: 6, down: 0, awake: false, moving: false, cool: 0, flash: 0, strike: 0 };
+  });
+}
+const calmDown = () => keyItems.forEach(k => { k.awake = false; k.x = k.homeX; k.z = k.homeZ; });
+function updateKeys(dt) {
+  for (const k of keyItems) {
+    k.cool -= dt; k.flash -= dt; k.strike -= dt; k.moving = false;
+    if (k.down > 0) { if ((k.down -= dt) <= 0) { k.down = 0; k.hp = 5; k.x = k.homeX; k.z = k.homeZ; } continue; }
+    const dx = hero.x - k.x, dz = hero.z - k.z, d = Math.hypot(dx, dz);
+    if (!k.awake && d < 34) { k.awake = true; sounds.warn(); say('A KIES woke up! Use ZAP, or run away.', 5); }
+    if (k.awake && Math.hypot(hero.x - k.homeX, hero.z - k.homeZ) > 60) k.awake = false; // it stays near its home
+    const tx = k.awake ? hero.x : k.homeX, tz = k.awake ? hero.z : k.homeZ;
+    const gap = Math.hypot(tx - k.x, tz - k.z);
+    if (gap > (k.awake ? 1.9 : .5)) { // you can outrun it: it is slower than you
+      const move = Math.min(gap, (k.flash > 0 ? 1.2 : 4.2) * dt);
+      k.x += (tx - k.x) / gap * move; k.z += (tz - k.z) / gap * move; k.moving = true;
+    }
+    if (k.awake && d < 2.7 && k.cool <= 0 && hero.y - floorAt(k.x, k.z) < 3) {
+      k.cool = 1.8; k.strike = .35;
+      hero.health -= 18; hero.vx = dx / (d || 1) * 8; hero.vz = dz / (d || 1) * 8; hero.vy = 5; hero.ground = false; hero.y += .1;
+      hurtTime = .45; sounds.hurt(); say('A Kies attacked you!', 3);
+    }
+  }
+}
+function zap() {
+  if (!playing || zapWait > 0) return;
+  zapWait = .6; sounds.zap();
+  // aim help: hits the closest key in front of you
+  let best = null, bestDistance = 35;
+  for (const k of keyItems) {
+    if (k.down > 0) continue;
+    const dx = k.x - hero.x, dz = k.z - hero.z, d = Math.hypot(dx, dz);
+    const ahead = (-Math.sin(hero.yaw) * dx - Math.cos(hero.yaw) * dz) / (d || 1);
+    if (d < bestDistance && (ahead > .9 || (d < 4 && ahead > .5))) { best = k; bestDistance = d; }
+  }
+  const target = best ? [best.x, floorAt(best.x, best.z) + 2, best.z]
+    : [hero.x - Math.sin(hero.yaw) * Math.cos(hero.pitch) * 20, hero.y + EYE + Math.sin(hero.pitch) * 20, hero.z - Math.cos(hero.yaw) * Math.cos(hero.pitch) * 20];
+  beam = { from: [hero.x + Math.cos(hero.yaw) * .35 - Math.sin(hero.yaw) * .8, hero.y + EYE - .35, hero.z - Math.sin(hero.yaw) * .35 - Math.cos(hero.yaw) * .8], to: target, life: .15 };
+  if (!best) return;
+  best.hp--; best.flash = .25; best.awake = true;
+  if (best.hp <= 0) { best.down = 90; best.awake = false; say('The Kies shut down for a while.', 4); }
+  else say('Hit! ' + best.hp + ' more to go.', 2);
+}
+
+// ----- structures, in new random places every game -----
+const WHITE = [.82, .84, .86], DARK = [.2, .21, .24], GOLD = [.8, .6, .2], GREEN = [.2, .62, .25], BLUE = [.2, .45, .85];
+function box(out, x, y, z, sx, sy, sz, colour, turn = 0) {
+  const c = Math.cos(turn), s = Math.sin(turn);
+  const p = (i, j, k) => [x + c * i * sx / 2 + s * k * sz / 2, y + j * sy / 2, z - s * i * sx / 2 + c * k * sz / 2];
+  for (const f of [[[1,-1,-1],[1,1,-1],[1,1,1],[1,-1,1]], [[-1,-1,1],[-1,1,1],[-1,1,-1],[-1,-1,-1]], [[-1,1,-1],[-1,1,1],[1,1,1],[1,1,-1]],
+    [[-1,-1,1],[-1,-1,-1],[1,-1,-1],[1,-1,1]], [[1,-1,1],[1,1,1],[-1,1,1],[-1,-1,1]], [[-1,-1,-1],[-1,1,-1],[1,1,-1],[1,-1,-1]]]) {
+    const q = f.map(v => p(...v)); tri(out, q[0], q[1], q[2], colour); tri(out, q[0], q[2], q[3], colour);
+  }
+}
+const lamp = (out, p, r, colour) => { const start = out.length; ball(out, p, [r, r, r], colour, 0, -1, 1, 8, 6); glowing(out, start); };
+const BUILD = {
+  habitat(o, x, y, z) { // living base
+    tube(o, [x, y - 2, z], [x, y + .6, z], 4.2, 4.2, DARK, 20);
+    ball(o, [x, y + .6, z], [4, 3.2, 4], WHITE, 0, 1, 1, 24, 14);
+    box(o, x, y + .9, z + 4.2, 2, 2.2, 2.2, WHITE); box(o, x, y + .75, z + 5.35, 1.1, 1.7, .12, DARK);
+    for (const a of [-.9, .9, 2.4, 3.9]) lamp(o, [x + Math.sin(a) * 3.65, y + 1.7, z + Math.cos(a) * 3.65], .34, [1, .85, .45]);
+    tube(o, [x, y + 3.6, z], [x, y + 5.6, z], .08, .08, WHITE, 6); lamp(o, [x, y + 5.7, z], .2, [1, .25, .2]);
+    return [{ r: 4.2, top: 3.8 }];
+  },
+  greenhouse(o, x, y, z) { // food
+    box(o, x, y - .9, z, 6.4, 2.4, 4.4, DARK);
+    for (let i = -2; i <= 2; i++) {
+      let last = null;
+      for (let j = 0; j <= 10; j++) {
+        const a = j / 10 * Math.PI, p = [x + i * 1.5, y + .3 + Math.sin(a) * 2.6, z + Math.cos(a) * 2.1];
+        if (last) tube(o, last, p, .08, .08, WHITE, 5);
+        last = p;
+      }
+    }
+    tube(o, [x - 3, y + 2.9, z], [x + 3, y + 2.9, z], .08, .08, WHITE, 5);
+    for (let i = 0; i < 14; i++) {
+      const px = x - 2.7 + (i % 7) * .9, pz = z + (i < 7 ? -.8 : .8);
+      ball(o, [px, y + .75, pz], [.38, .5, .38], GREEN, .6, 1, i, 7, 5);
+      if (i % 3 === 0) ball(o, [px + .2, y + 1.05, pz + .25], [.13, .13, .13], [.9, .25, .15]);
+    }
+    lamp(o, [x, y + 3.3, z], .24, [.5, 1, .3]);
+    return [{ r: 2.4, top: 3, dx: -1.8 }, { r: 2.4, top: 3, dx: 1.8 }];
+  },
+  ice(o, x, y, z) { // water, drilled from ice
+    for (let i = 0; i < 4; i++) {
+      const a = i * 1.5708 + .78;
+      tube(o, [x + Math.cos(a) * 1.5, y - .4, z + Math.sin(a) * 1.5], [x, y + 5, z], .12, .1, GOLD, 6);
+    }
+    tube(o, [x, y - .3, z], [x, y + 3.4, z], .2, .2, DARK, 8);
+    tube(o, [x + 3, y - 1, z], [x + 3, y + 2.4, z], 1.1, 1.1, BLUE, 18); ball(o, [x + 3, y + 2.4, z], [1.1, .55, 1.1], BLUE);
+    tube(o, [x, y + 1, z], [x + 2, y + 1, z], .13, .13, WHITE, 8);
+    for (let i = 0; i < 6; i++) ball(o, [x - 1.8 + rand(i, 71), y + .2, z - 1 + rand(i, 72) * 2], [.35, .3, .35], [.75, .9, 1], .7, 1, i + 40, 6, 4);
+    lamp(o, [x, y + 5.2, z], .26, [.3, .65, 1]);
+    return [{ r: 1.4, top: 5 }, { r: 1.2, top: 3, dx: 3 }];
+  },
+  oxygen(o, x, y, z) {
+    tube(o, [x, y - 1, z], [x, y + .3, z], 1.5, 1.4, [.4, .42, .46], 14);
+    for (const side of [-.5, .5]) {
+      tube(o, [x + side, y + .3, z], [x + side, y + 2, z], .4, .4, [.2, .8, .6], 12);
+      ball(o, [x + side, y + 2, z], [.4, .3, .4], [.2, .8, .6]);
+    }
+    tube(o, [x, y + .3, z], [x, y + 4.5, z], .07, .07, WHITE, 6); lamp(o, [x, y + 4.7, z], .28, [.3, 1, .8]);
+    return [];
+  },
+  solar(o, x, y, z) {
+    const solids = [];
+    for (let i = -1; i <= 1; i++) {
+      const px = x + i * 3.4, gy = floorAt(px, z);
+      tube(o, [px, gy - .3, z], [px, gy + 1.5, z], .12, .12, WHITE, 6);
+      const p = (u, v) => [px + u * 1.4, gy + 1.6 + v * .65, z - v * .75];
+      for (let a = 0; a < 4; a++) for (let b = 0; b < 3; b++) {
+        const u0 = -1 + a * .5 + .025, u1 = u0 + .45, v0 = -1 + b * .667 + .03, v1 = v0 + .6;
+        tri(o, p(u0, v0), p(u1, v0), p(u1, v1), [.08, .14, .42]); tri(o, p(u0, v0), p(u1, v1), p(u0, v1), [.08, .14, .42]);
+      }
+      solids.push({ r: .35, top: 2, dx: i * 3.4 });
+    }
+    return solids;
+  },
+  antenna(o, x, y, z) {
+    for (let i = 0; i < 3; i++) { const a = i * 2.094; tube(o, [x + Math.cos(a) * 1.6, y - .5, z + Math.sin(a) * 1.6], [x, y + 13, z], .11, .06, WHITE, 6); }
+    for (let h = 2; h < 12; h += 2.2) tube(o, [x - .9 * (1 - h / 13), y + h, z], [x + .9 * (1 - h / 13), y + h, z], .05, .05, WHITE, 5);
+    ball(o, [x, y + 9, z + .8], [1.5, 1.5, .35], WHITE); tube(o, [x, y + 9, z + 1], [x, y + 9, z + 2], .05, .05, DARK, 5);
+    lamp(o, [x, y + 13.2, z], .3, [1, .2, .2]);
+    return [{ r: 1.2, top: 8 }];
+  },
+  rover(o, x, y, z) { // an old parked rover
+    box(o, x, y + 1, z, 3.2, .5, 1.9, GOLD); box(o, x - .5, y + 1.55, z, 1.1, .65, 1.5, WHITE); box(o, x + .9, y + 1.4, z, .9, .35, 1.3, DARK);
+    for (const i of [-1.25, 0, 1.25]) for (const j of [-1.15, 1.15]) tube(o, [x + i, y + .5, z + j - .2], [x + i, y + .5, z + j + .2], .52, .52, DARK, 12);
+    tube(o, [x + 1.3, y + 1.2, z], [x + 1.3, y + 2.8, z], .05, .05, WHITE, 5); box(o, x + 1.3, y + 2.9, z, .45, .3, .35, WHITE);
+    return [{ r: 1.7, top: 1.9 }];
+  }
+};
+function randomSpot(taken, from, to) { // a clear and fairly flat place
+  let best = null;
+  for (let tries = 0, good = 0; tries < 400 && good < 12; tries++) {
+    const a = Math.random() * 6.2832, d = from + Math.random() * (to - from), x = Math.cos(a) * d, z = Math.sin(a) * d;
+    if (taken.some(p => Math.hypot(p.x - x, p.z - z) < 26)) continue;
+    good++;
+    const heights = [[0,0],[5,0],[-5,0],[0,5],[0,-5]].map(([i, j]) => floorAt(x + i, z + j));
+    const rough = Math.max(...heights) - Math.min(...heights);
+    if (!best || rough < best.rough) best = { x, z, rough };
+  }
+  return best;
+}
+function buildPlaces() {
+  const taken = [{ x: 0, z: 0 }, ...keyItems.map(k => ({ x: k.x, z: k.z }))];
+  places = [];
+  const add = (kind, spot) => { if (spot) { places.push({ kind, x: spot.x, z: spot.z }); taken.push(spot); } };
+  add('greenhouse', randomSpot(taken, 40, 90)); // one food and one water place are always fairly close
+  add('ice', randomSpot(taken, 40, 90));
+  for (const k of keyItems) { // an oxygen station about halfway to each key
+    let spot = null;
+    for (let i = 0; i < 40 && !spot; i++) {
+      const x = k.homeX * .5 + (Math.random() - .5) * 40, z = k.homeZ * .5 + (Math.random() - .5) * 40;
+      if (i === 39 || !taken.some(p => Math.hypot(p.x - x, p.z - z) < 16)) spot = { x, z };
+    }
+    add('oxygen', spot);
+  }
+  for (const [kind, count] of [['habitat', 3], ['greenhouse', 2], ['ice', 2], ['solar', 3], ['antenna', 2], ['rover', 3]])
+    for (let i = 0; i < count; i++) add(kind, randomSpot(taken, 30, EDGE - 25));
+  const mesh = []; solids = [];
+  for (const p of places) {
+    const y = floorAt(p.x, p.z);
+    for (const o of BUILD[p.kind](mesh, p.x, y, p.z)) solids.push({ x: p.x + (o.dx || 0), z: p.z, r: o.r, top: y + o.top });
+  }
+  if (placesMesh) gl.deleteBuffer(placesMesh.b);
+  placesMesh = upload(mesh);
+}
+const REACH = { habitat: 8, greenhouse: 6.5, ice: 6.5, oxygen: 5 };
+const closeTo = kind => places.some(p => p.kind === kind && Math.hypot(p.x - hero.x, p.z - hero.z) < REACH[kind]);
+function eat() {
+  if (!playing || hero.snacks < 1 || hero.food > 95) return;
+  hero.snacks--; hero.food = Math.min(100, hero.food + 30); sounds.eat(); say('Yum! Food +30', 2);
+}
+function sip() {
+  if (!playing || hero.bottles < 1 || hero.water > 95) return;
+  hero.bottles--; hero.water = Math.min(100, hero.water + 35); sounds.drink(); say('Ahh! Water +35', 2);
+}
+function survive(dt, jet) {
+  hero.health = hero.food = hero.water = hero.oxygen = 100; return;
+  const home = Math.hypot(hero.x, hero.z) < 9, base = closeTo('habitat'), farm = closeTo('greenhouse'), well = closeTo('ice');
+  hero.food = Math.max(0, hero.food - .18 * dt);
+  hero.water = Math.max(0, hero.water - .26 * dt);
+  if (home || base || closeTo('oxygen')) { hero.oxygen = Math.min(100, hero.oxygen + 30 * dt); warned.oxygen = false; }
+  else hero.oxygen = Math.max(0, hero.oxygen - (jet ? 1 : .65) * dt);   // a full tank lasts almost 3 minutes
+  if (farm) {
+    if (hero.food < 99 || hero.snacks < 3) { if (!warned.farm) say('Greenhouse: eating and packing snacks.', 3); warned.farm = true; }
+    hero.food = Math.min(100, hero.food + 25 * dt); hero.snacks = Math.max(hero.snacks, 3);
+  } else warned.farm = false;
+  if (well) {
+    if (hero.water < 99 || hero.bottles < 3) { if (!warned.well) say('Ice drill: drinking and filling bottles.', 3); warned.well = true; }
+    hero.water = Math.min(100, hero.water + 25 * dt); hero.bottles = Math.max(hero.bottles, 3);
+  } else warned.well = false;
+  for (const [name, text] of [['oxygen', 'LOW AIR! Find a station, a base or your lander.'], ['food', 'You are HUNGRY. Press 🍎 or find a greenhouse.'], ['water', 'You are THIRSTY. Press 💧 or find an ice drill.']]) {
+    if (hero[name] < 25 && !warned[name]) { warned[name] = true; sounds.warn(); say(text, 6); }
+    if (hero[name] > 40) warned[name] = false;
+  }
+  const harm = (hero.oxygen <= 0 ? 8 : 0) + (hero.food <= 0 ? 1.2 : 0) + (hero.water <= 0 ? 1.6 : 0);
+  if (harm) hero.health -= harm * dt;
+  else if (base || home) hero.health = Math.min(100, hero.health + 8 * dt);
+  else if (hero.food > 40 && hero.water > 40 && hurtTime < -6) hero.health = Math.min(100, hero.health + .8 * dt);
+  if (hero.health <= 0) { location.href = 'heaven-game.html?from=jupiter'; hero.health = 1; }
+}
+
+// ----- sounds, made by the game itself -----
+let audio = null, muted = false;
+function beep(notes, type = 'sine', volume = .12) {
+  if (muted || !audio) return;
+  notes.forEach(([pitch, when, length]) => {
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + when;
+    o.type = type; o.frequency.value = pitch;
+    g.gain.setValueAtTime(volume, t); g.gain.exponentialRampToValueAtTime(.001, t + length);
+    o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + length);
+  });
+}
+const sounds = {
+  zap: () => beep([[900, 0, .08], [500, .05, .1]], 'square', .07),
+  hurt: () => beep([[150, 0, .25], [90, .1, .3]], 'sawtooth', .14),
+  eat: () => beep([[200, 0, .08], [160, .12, .08], [200, .24, .08]], 'triangle', .18),
+  drink: () => beep([[500, 0, .07], [620, .1, .07], [760, .2, .09]]),
+  jump: () => beep([[220, 0, .15], [330, .06, .15]]),
+  land: () => beep([[80, 0, .18]], 'triangle', .2),
+  warn: () => beep([[440, 0, .2], [440, .3, .2], [440, .6, .2]], 'square', .06),
+  thunder: () => beep([[55, 0, .9], [42, .15, 1.2], [70, .4, .8]], 'sawtooth', .16),
+  jet: () => beep([[70 + Math.random() * 40, 0, .1]], 'sawtooth', .035)
+};
+
+// ----- radar -----
+function drawRadar() {
+  const c = $('radar').getContext('2d'), R = 112, range = 120;
+  c.clearRect(0, 0, 240, 240);
+  c.fillStyle = 'rgba(0,25,40,.65)'; c.strokeStyle = '#7fd4ff'; c.lineWidth = 4;
+  c.beginPath(); c.arc(120, 120, R, 0, 6.2832); c.fill(); c.stroke();
+  const dot = (x, z, colour, size) => {
+    const dx = x - hero.x, dz = z - hero.z;
+    let px = dx * Math.cos(hero.yaw) - dz * Math.sin(hero.yaw), py = dx * Math.sin(hero.yaw) + dz * Math.cos(hero.yaw);
+    const d = Math.hypot(px, py);
+    if (d > range) { px *= range / d; py *= range / d; } // far things sit on the rim
+    c.fillStyle = colour; c.beginPath(); c.arc(120 + px / range * (R - 8), 120 + py / range * (R - 8), size, 0, 6.2832); c.fill();
+  };
+  const COLOURS = { habitat: '#ffe14d', greenhouse: '#6dff4a', ice: '#3f9cff', oxygen: '#4dffd0' };
+  places.forEach(p => dot(p.x, p.z, COLOURS[p.kind] || '#9a9a9a', COLOURS[p.kind] ? 6 : 4));
+  keyItems.forEach(k => dot(k.x, k.z, k.down > 0 ? '#665577' : '#ff5a4a', 10));
+  dot(0, 0, '#ff5a4d', 9);
+  c.fillStyle = '#fff'; c.beginPath(); c.moveTo(120, 106); c.lineTo(130, 132); c.lineTo(110, 132); c.fill();
+}
+
+let stormWait = 1e9, flashTime = 0, thunderIn = 0;
+let hero, keys = {}, playing = false, built = false, msgTime = 0, last = 0, clock = 0, warned = {};
+const dyn = gl && gl.createBuffer();
+function say(text, seconds = 4) { $('message').textContent = text; msgTime = seconds; }
+function placeAtBase() {
+  Object.assign(hero, { x: 0, z: 40, y: floorAt(0, 40), vx: 0, vy: 0, vz: 0, yaw: 0, pitch: .05, ground: true, oxygen: 100, fuel: 100, held: 0, health: 100, food: 100, water: 100, snacks: 2, bottles: 2 });
+}
+function newGame() {
+  hero = {}; placeAtBase(); keys = {}; warned = {};
+  keyItems = [];
+  zapWait = 0; beam = null; hurtTime = -9;
+  prints = []; dust = []; stride = 0;
+  say('Welcome to heaven. Float with JUMP. Walk into the golden gate to return to life.', 9);
+}
+const WISHES = [
+  ['sword', '🗡️ A strong iron sword'],
+  ['feast', '🍖 A big feast of food'],
+  ['soap', '🧼 Soap, and a squeaky clean start'],
+  ['grow', '🧑 Be all grown up right away'],
+  ['gems', '💎 Three diamonds'],
+  ['tools', '⛏️ A pickaxe and a stone sword']
+];
+let wishMade = null;
+function openWishes() {
+  keys = {}; $('wishBtn').hidden = true; $('wishPanel').hidden = false;
+  $('wishList').innerHTML = '';
+  for (const [id, text] of WISHES) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = text; if (wishMade === id) b.className = 'on';
+    b.onclick = () => {
+      wishMade = id; try { localStorage.setItem('terraWish', id); } catch (e) {}
+      $('wishPanel').hidden = true; say('✨ Your wish was granted! It comes true when you return to life.', 7);
+    };
+    $('wishList').append(b);
+  }
+}
+$('wishBtn').addEventListener('click', openWishes);
+$('wishClose').onclick = () => { $('wishPanel').hidden = true; };
+$('wishSay').onclick = () => {
+  const t = $('wishText').value.trim(); if (!t) return; $('wishText').value = '';
+  $('wishPanel').hidden = true; say('🌠 Your wish floats up to the stars… (only the wishes on the list change the game)', 7);
+};
+let leaving = false;
+function returnToLife() {
+  if (leaving) return; leaving = true;
+  $('veil').style.opacity = 1;
+  setTimeout(() => { if (parent !== window) parent.postMessage({ type: 'heaven-return' }, '*'); else location.href = 'terra-game.html'; }, 1300);
+}
+for (const id of ['back', 'home']) $(id).addEventListener('click', e => { e.preventDefault(); returnToLife(); });
+function update(dt) {
+  clock += dt;
+  if (Math.hypot(hero.x, hero.z) < 1.8 && hero.y < flat + 6) returnToLife();
+  $('wishBtn').hidden = !$('wishPanel').hidden || leaving || Math.hypot(hero.x - WELL.x, hero.z - WELL.z) > 5;
+  if (msgTime > 0 && (msgTime -= dt) <= 0) $('message').textContent = '';
+  const ahead = (keys.forward ? 1 : 0) - (keys.back ? 1 : 0), side = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+  hero.yaw += ((keys.turnL ? 1 : 0) - (keys.turnR ? 1 : 0)) * 2 * dt;
+  const speed = 4.8 / (Math.hypot(ahead, side) || 1); // everything is heavy here
+  const wantX = (-Math.sin(hero.yaw) * ahead + Math.cos(hero.yaw) * side) * speed;
+  const wantZ = (-Math.cos(hero.yaw) * ahead - Math.sin(hero.yaw) * side) * speed;
+  // in low gravity you keep drifting, especially while in the air
+  const grip = hero.ground ? 7 : ahead || side ? 1.3 : .15;
+  const k = Math.min(1, grip * dt);
+  hero.vx += (wantX - hero.vx) * k; hero.vz += (wantZ - hero.vz) * k;
+
+  hero.held = keys.jump ? hero.held + dt : 0;
+  if (keys.jump && hero.ground) { hero.vy = 6.6; hero.ground = false; sounds.jump(); puff(8); }
+  const jet = keys.jump && !hero.ground && hero.held > .35 && hero.fuel > 0;
+  if (jet && Math.floor(clock * 14) !== Math.floor((clock - dt) * 14)) sounds.jet();
+  if (jet) { hero.vy = Math.min(8, hero.vy + 40 * dt); hero.fuel = 100; }
+  hero.vy -= GRAVITY * dt;
+
+  let x = hero.x + hero.vx * dt, z = hero.z + hero.vz * dt;
+  // solid things: big boulders and the lander
+  for (const r of [...rocks, ...solids, { x: 0, z: 0, r: .01, top: flat }]) {
+    const d = Math.hypot(x - r.x, z - r.z), min = r.r + .35;
+    if (d < min && hero.y < r.top - .1) { x = r.x + (x - r.x) / (d || 1) * min; z = r.z + (z - r.z) / (d || 1) * min; }
+  }
+  const out = Math.hypot(x, z);
+  if (out > EDGE) { x *= EDGE / out; z *= EDGE / out; if (msgTime <= 0) say('Edge of the map.'); }
+  hero.x = x; hero.z = z;
+  const floor = floorAt(x, z);
+  const next = hero.y + hero.vy * dt;
+  if (next <= floor || (hero.ground && next - floor < .25)) { if (!hero.ground && hero.vy < -3) { sounds.land(); puff(22); } hero.y = floor; hero.vy = 0; hero.ground = true; }
+  else { hero.y = next; hero.ground = false; }
+  if (hero.ground) hero.fuel = Math.min(100, hero.fuel + 18 * dt);
+
+  // footprints and flying dust
+  if (hero.ground) {
+    stride += Math.hypot(hero.vx, hero.vz) * dt;
+    if (stride > .9) {
+      stride = 0;
+      const side = prints.length % 2 ? .22 : -.22;
+      prints.push({ x: hero.x + Math.cos(hero.yaw) * side, z: hero.z - Math.sin(hero.yaw) * side, yaw: hero.yaw });
+      if (prints.length > 120) prints.shift();
+    }
+  }
+  for (const d of dust) { d.vy -= GRAVITY * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; d.life -= dt; }
+  dust = dust.filter(d => d.life > 0 && d.y > floorAt(d.x, d.z) - .05);
+
+  zapWait -= dt; hurtTime -= dt;
+  stormWait -= dt; if (flashTime > 0) flashTime -= dt;
+  if (stormWait <= 0) { stormWait = 9 + Math.random() * 18; flashTime = .5; thunderIn = .6 + Math.random() * 1.6; }
+  if (thunderIn > 0 && (thunderIn -= dt) <= 0) sounds.thunder();
+  $('flash').style.opacity = flashTime > 0 ? Math.max(0, Math.sin(flashTime * 28)) * .55 : 0;
+  if (beam && (beam.life -= dt) <= 0) beam = null;
+  updateKeys(dt);
+  survive(dt, jet);
+  $('ouch').style.opacity = hurtTime > 0 ? .4 : 0;
+  hud();
+}
+function puff(amount) {
+  for (let i = 0; i < amount; i++) {
+    const a = Math.random() * 6.2832, v = .4 + Math.random() * 1.4;
+    dust.push({ x: hero.x + Math.cos(a) * .3, y: hero.y + .05, z: hero.z + Math.sin(a) * .3, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: .4 + Math.random(), life: 1.6 });
+  }
+}
+function arrow(tx, tz) {
+  const dx = tx - hero.x, dz = tz - hero.z;
+  const angle = Math.atan2(dx * Math.cos(hero.yaw) - dz * Math.sin(hero.yaw), -dx * Math.sin(hero.yaw) - dz * Math.cos(hero.yaw));
+  return ['⬆️','↗️','➡️','↘️','⬇️','↙️','⬅️','↖️'][(Math.round(angle / (Math.PI / 4)) + 8) % 8] + ' ' + Math.round(Math.hypot(dx, dz)) + ' m';
+}
+function hud() {
+  $('oxygen').style.width = Math.max(0, hero.oxygen) + '%';
+  $('fuel').style.width = hero.fuel + '%';
+  for (const name of ['health', 'food', 'water']) $(name).style.width = Math.max(0, hero[name]) + '%';
+  $('eat').textContent = '🍎 ' + hero.snacks; $('drink').textContent = '💧 ' + hero.bottles;
+  const nearest = kind => places.filter(p => p.kind === kind).sort((a, b) => Math.hypot(a.x - hero.x, a.z - hero.z) - Math.hypot(b.x - hero.x, b.z - hero.z))[0];
+  const food = nearest('greenhouse'), water = nearest('ice');
+  $('guide').textContent = '✨ Gate of Life ' + arrow(0, 0) + '\n🌟 Wishing well ' + arrow(WELL.x, WELL.z);
+  drawRadar();
+}
+function matrix(eye, yaw, pitch, aspect) {
+  const f = 1 / Math.tan((aspect < 1 ? 1.3 : 1.1) / 2), near = .1, far = 900;
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const r = [cy, 0, -sy], fw = [-sy * cp, sp, -cy * cp], up = [sy * sp, cp, cy * sp];
+  const dot = v => v[0] * eye[0] + v[1] * eye[1] + v[2] * eye[2];
+  const A = (far + near) / (near - far), B = 2 * far * near / (near - far);
+  const rows = [[...r.map(v => v * f / aspect), -dot(r) * f / aspect], [...up.map(v => v * f), -dot(up) * f], [...fw.map(v => -v * A), dot(fw) * A + B], [...fw, -dot(fw)]];
+  const m = new Float32Array(16);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) m[j * 4 + i] = rows[i][j];
+  return m;
+}
+function render() {
+  const dpr = Math.min(2, devicePixelRatio || 1), w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr);
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  gl.viewport(0, 0, w, h);
+  gl.clearColor(HORIZON[0], HORIZON[1], HORIZON[2], 1);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST);
+  gl.useProgram(main);
+  gl.uniform3fv(gl.getUniformLocation(main, 'sun'), SUN); gl.uniform3fv(gl.getUniformLocation(main, 'fogColour'), HORIZON);
+  const bob = hero.ground && Math.hypot(hero.vx, hero.vz) > 1 ? Math.sin(clock * 6) * .045 : 0;
+  gl.uniformMatrix4fv(viewLoc, false, matrix([0, 0, 0], hero.yaw, hero.pitch, w / h));
+  gl.uniform3f(eyeLoc, 0, 0, 0); gl.uniform1f(fogLoc, 0);
+  gl.uniform1f(grainLoc, 0);
+  draw(sky);
+  gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.uniformMatrix4fv(viewLoc, false, matrix([hero.x, hero.y + EYE + bob, hero.z], hero.yaw, hero.pitch, w / h));
+  gl.uniform3f(eyeLoc, hero.x, hero.y + EYE, hero.z); gl.uniform1f(fogLoc, 1);
+  gl.uniform1f(grainLoc, 1);
+  gl.uniform1f(grainLoc, 1);
+  draw(ground);
+  gl.uniform1f(grainLoc, 1);
+  draw(scenery);
+  if (placesMesh) draw(placesMesh);
+  const glow = [];
+  for (const k of keyItems) drawCreature(glow, k, clock);
+  if (beam) { const start = glow.length; tube(glow, beam.from, beam.to, .025, .05, [.5, 1, .6], 5); glowing(glow, start); }
+  for (const p of prints) {
+    const c = Math.cos(p.yaw), s = Math.sin(p.yaw);
+    const at = (side, front) => { const x = p.x + c * side - s * front, z = p.z - s * side - c * front; return [x, floorAt(x, z) + .025, z]; };
+    tri(glow, at(-.11, -.18), at(.11, -.18), at(.11, .18), [.2, .2, .2], -1);
+    tri(glow, at(-.11, -.18), at(.11, .18), at(-.11, .18), [.2, .2, .2], -1);
+  }
+  for (const d of dust) {
+    const r = .025 * Math.min(1, d.life);
+    tri(glow, [d.x - r, d.y, d.z], [d.x + r, d.y, d.z], [d.x, d.y + r * 2, d.z], [.7, .7, .68], -1);
+  }
+  if (glow.length) {
+    gl.bindBuffer(gl.ARRAY_BUFFER, dyn);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(glow), gl.DYNAMIC_DRAW);
+    gl.uniform1f(grainLoc, 0);
+    draw({ b: dyn, count: glow.length / 10 });
+  }
+}
+function loop(ms) {
+  if (!playing) return;
+  const dt = Math.min(.05, (ms - last) / 1000 || 0);
+  last = ms;
+  update(dt); render();
+  requestAnimationFrame(loop);
+}
+function start() {
+  $('title').hidden = true; $('game').hidden = false;
+  if (!built) { buildWorld(); built = true; }
+  newGame(); playing = true; last = performance.now();
+  document.activeElement.blur();
+  requestAnimationFrame(loop);
+}
+
+// ---------- controls ----------
+for (const [id, action] of [['zap', zap], ['eat', eat], ['drink', sip]]) $(id).addEventListener('pointerdown', e => { e.preventDefault(); action(); });
+addEventListener('keydown', e => { if (!e.repeat) ({ KeyF: zap, KeyE: eat, KeyQ: sip })[e.code]?.(); });
+$('sound').onclick = e => { muted = !muted; e.currentTarget.textContent = muted ? '🔇' : '🔊'; e.currentTarget.blur(); };
+
+// tips: [icon, text]
+const TIPS = [
+  ['☁️','Heaven is made of clouds. Nothing here can hurt you.'],
+  ['🕊️','Hold JUMP to float with your jetpack. It never runs out.'],
+  ['✨','The golden Gate of Life takes you back to Terra.'],
+  ['🧭','The arrow at the top shows where the gate is.'],
+  ['🌤️','Take your time. There is no hunger, no thirst and no danger.'],
+];
+// original jokes
+const MEMES = [
+  ['😇','Me in heaven:\n"Wait, I can fly?"'],
+  ['☁️','Clouds: soft\nMe falling on clouds: also soft'],
+  ['🚪','Gate of Life:\n"See you back down there."'],
+];
+
+// tips and memes take turns, in a new order each time
+const SWAP_EVERY = 10000, LOADING_TIME = 60000;
+let loadingTimers = [];
+const shuffle = list => { const a = list.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+let tipDeck = [], memeDeck = [], cardNumber = 0;
+function nextCard() {
+  const isTip = cardNumber++ % 2 === 0;
+  if (isTip && !tipDeck.length) tipDeck = shuffle(TIPS);
+  if (!isTip && !memeDeck.length) memeDeck = shuffle(MEMES);
+  const [icon, text] = (isTip ? tipDeck : memeDeck).pop();
+  $('cardType').textContent = isTip ? 'HEAVEN TIP' : 'MEME BREAK';
+  $('cardIcon').textContent = icon; $('cardText').textContent = text;
+}
+function finishLoading() {
+  if ($('loading').hidden) return;
+  loadingTimers.forEach(clearInterval); loadingTimers = [];
+  $('loading').hidden = true;
+  start();
+}
+$('play').onclick = () => {
+  if (!$('loading').hidden) return;
+  try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) {}
+  $('title').hidden = true; $('loading').hidden = false;
+  document.activeElement.blur();
+  nextCard();
+  const began = Date.now();
+  loadingTimers = [setInterval(nextCard, SWAP_EVERY), setInterval(() => {
+    const done = (Date.now() - began) / LOADING_TIME;
+    $('progress').style.width = Math.min(100, done * 100) + '%';
+    $('dots').textContent = '.'.repeat(Math.floor(Date.now() / 500) % 4);
+    if (done >= 1) finishLoading();
+  }, 250)];
+};
+$('skip').onclick = finishLoading;
+
+// ----- the big spinning Jupiter on the title screen -----
+const moonCanvas = $('bigMoon'), moonPen = moonCanvas.getContext('2d');
+const MS = 360; moonCanvas.width = moonCanvas.height = MS;
+const MW = 768, MH = 384, tex = new Uint8ClampedArray(MW * MH * 3);
+(() => {
+  const mixc = (a, b, t) => a.map((v, n) => v + (b[n] - v) * Math.min(1, Math.max(0, t)));
+  for (let j = 0; j < MH; j++) for (let i = 0; i < MW; i++) {
+    const y = 1 - (j + .5) / MH * 2, lat = Math.asin(y) * 57.3, lon = (i + .5) / MW * 360 - 180, a = lon * .017453;
+    const turb = f => noise(Math.cos(a) * f + y * f * .6 + 7, Math.sin(a) * f + y * f * 1.3 + 3);   // wraps around the planet
+    const warp = (turb(3.2) - .5) * .5 + (turb(11) - .5) * .16;
+    const yy = Math.asin(y) / 1.5708;                                   // latitude from -1 to 1 so the bands are evenly spaced
+    const band = Math.sin((yy + warp * .4) * 16) * .6 + Math.sin((yy + warp * .6) * 39 + 1.3) * .25;
+    let col = mixc([.62, .36, .25], [.95, .89, .77], band * .5 + .5);
+    const streak = (turb(9) - .5) * .17 + (turb(28) - .5) * .08;
+    col = col.map(v => v + streak);
+    col = mixc(col, [.6, .56, .55], (Math.abs(yy) - .72) / .28 * .75);   // dull grey poles
+    // the Great Red Spot, a storm bigger than Earth
+    const dl = (((lon - 40 + 540) % 360) - 180) / 17, dy = (lat + 22) / 8, d = Math.hypot(dl, dy);
+    if (d < 1.3) {
+      const swirl = Math.sin(Math.atan2(dy, dl) * 3 + d * 9) * .05;
+      let spot = mixc([.9, .55, .38], [.74, .22, .14], 1.15 - d).map(v => v + swirl);
+      if (d > .88) spot = mixc(spot, [.97, .92, .82], (d - .88) / .42 * .65);
+      col = mixc(col, spot, (1.3 - d) / .25);
+    }
+    for (const [la, lo] of [[-33, -150], [-33, -105], [-33, -62], [38, 10]]) {   // small white storms
+      const e = Math.hypot((((lon - lo + 540) % 360) - 180) / 6, (lat - la) / 3);
+      if (e < 1) col = mixc(col, [.98, .95, .9], 1 - e);
+    }
+    const o = (j * MW + i) * 3;
+    tex[o] = col[0] * 255; tex[o + 1] = col[1] * 255; tex[o + 2] = col[2] * 255;
+  }
+})();
+const moonImage = moonPen.createImageData(MS, MS), moonDots = [];
+const LIGHT = norm([-.5, .28, .82]);
+for (let j = 0; j < MS; j++) for (let i = 0; i < MS; i++) {
+  const x = (i + .5) / MS * 2 - 1, y = 1 - (j + .5) / MS * 2, d = x * x + y * y;
+  if (d > 1) continue;
+  const z = Math.sqrt(1 - d), sunlight = x * LIGHT[0] + y * LIGHT[1] + z * LIGHT[2];
+  const row = Math.max(1, Math.min(MH - 2, Math.floor((.5 - Math.asin(y) / Math.PI) * MH)));
+  const light = (sunlight > 0 ? .1 + .95 * sunlight : .1) * (.55 + .45 * z);         // dark at the edge, like a real ball of gas
+  const edge = Math.min(1, (1 - Math.sqrt(d)) * MS / 2.2);
+  moonDots.push({ o: (j * MS + i) * 4, u: (Math.atan2(x, z) / 6.2832 + 1.5) * MW, row: row * MW, light, edge: edge * 255 });
+}
+const starCanvas = $('stars'), starPen = starCanvas.getContext('2d');
+function titleLoop(ms) {
+  requestAnimationFrame(titleLoop);
+  if ($('title').hidden) return;
+  if (starCanvas.width !== innerWidth || starCanvas.height !== innerHeight) { starCanvas.width = innerWidth; starCanvas.height = innerHeight; }
+  starPen.clearRect(0, 0, innerWidth, innerHeight); starPen.fillStyle = '#fff';
+  for (let i = 0; i < 260; i++) {
+    starPen.globalAlpha = .55 + .45 * Math.sin(ms / 700 + i);
+    starPen.fillRect(rand(i, 401) * innerWidth, rand(i, 402) * innerHeight, rand(i, 403) * 2 + .5, rand(i, 403) * 2 + .5);
+  }
+  const spin = (ms / 30000 * MW) % MW, pixels = moonImage.data;   // Jupiter spins fast
+  for (const p of moonDots) {
+    const u = Math.floor(p.u - spin) % MW, o = (p.row + (u + MW) % MW) * 3;
+    pixels[p.o] = tex[o] * p.light; pixels[p.o + 1] = tex[o + 1] * p.light; pixels[p.o + 2] = tex[o + 2] * p.light; pixels[p.o + 3] = p.edge;
+  }
+  moonPen.putImageData(moonImage, 0, 0);
+}
+requestAnimationFrame(titleLoop);
+requestAnimationFrame(titleLoop);
+const KEYMAP = { KeyW: 'forward', ArrowUp: 'forward', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', KeyD: 'right', ArrowLeft: 'turnL', ArrowRight: 'turnR', Space: 'jump' };
+addEventListener('keydown', e => { if (playing && KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; e.preventDefault(); } });
+addEventListener('keyup', e => { if (KEYMAP[e.code]) keys[KEYMAP[e.code]] = false; });
+addEventListener('blur', () => keys = {});
+document.querySelectorAll('[data-key]').forEach(button => {
+  const key = button.dataset.key;
+  button.addEventListener('pointerdown', e => { e.preventDefault(); button.setPointerCapture(e.pointerId); keys[key] = true; });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) button.addEventListener(type, () => keys[key] = false);
+});
+let drag = null;
+canvas.addEventListener('pointerdown', e => { drag = { id: e.pointerId, x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener('pointermove', e => {
+  if (!playing || !drag || e.pointerId !== drag.id) return;
+  hero.yaw += (e.clientX - drag.x) * -.006;
+  hero.pitch = Math.max(-1.4, Math.min(1.4, hero.pitch - (e.clientY - drag.y) * .006));
+  drag.x = e.clientX; drag.y = e.clientY;
+});
+for (const type of ['pointerup', 'pointercancel']) canvas.addEventListener(type, () => drag = null);
+addEventListener('contextmenu', e => e.preventDefault());
+
+if (parent !== window || /[?&]from=/.test(location.search)) {
+  $('title').hidden = true; $('loading').hidden = true;
+  start();
+  requestAnimationFrame(() => requestAnimationFrame(() => { if (parent !== window) parent.postMessage({ type: 'heaven-ready' }, '*'); }));
+}
+</script>
+</body>
+</html>
